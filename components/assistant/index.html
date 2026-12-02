@@ -1,0 +1,236 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  :root{--blue:#8b5cf6;--ink:#e8ecf8;--mut:#9aa6c7;--line:#2a3566;--red:#ef4444;--teal:#22d3ee}
+  *{box-sizing:border-box} body{margin:0;font:14px 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:transparent}
+  button{font:inherit;cursor:pointer}
+  .pill{border:1px solid var(--line);background:#161e42;border-radius:999px;padding:8px 16px;font-weight:600;font-size:13.5px;color:#c4b5fd}
+  .pill:hover{background:#1f2858}
+  .pill.red{background:var(--red);border-color:var(--red);color:#fff}
+  .pill.ghost{color:var(--mut)}
+  .hide{display:none!important}
+  #board{margin:12px auto 0;max-width:46rem;max-height:260px;overflow:auto;background:#0e1430;border:1px solid var(--line);border-radius:16px;padding:14px 16px;line-height:1.65;font-size:15px;color:#c9d2ee;text-align:left}
+  #board .w{opacity:.28;transition:opacity .25s,color .25s}#board .w.on{opacity:1;color:#fff}
+  #board .lab{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#8b5cf6;margin-bottom:6px;font-weight:700}
+  body.light{--ink:#1b2140;--mut:#5b6591;--line:#cfd6f5}
+  body.light .pill{background:#fff;color:#5b21b6}body.light .pill:hover{background:#f0ecff}body.light .pill.red{background:var(--red);color:#fff}
+  body.light #compact{background:#fff}body.light select{background:#fff;color:#4c1d95}
+  body.light #board{background:#fff;color:#4a5578}body.light #board .w.on{color:#111833}
+  body.light #tt{color:#1b2140}body.light #ct{color:#4a5578}
+  #heard{margin:10px auto 0;max-width:40rem;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:10px 14px;line-height:1.55;font-size:14.5px;background:#0e1430;color:#dbe3ff}
+  #heard::before{content:'You are saying';display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);font-weight:700;margin-bottom:4px}
+  #note{color:#7d89b0;font-size:12px;margin-top:6px;text-align:center}
+
+  /* compact bar (inside the chat page) */
+  #compact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#121933;border:1px solid var(--line);border-radius:18px;padding:10px 12px}
+  #cmic{width:50px;height:50px;border-radius:50%;border:0;background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;font-size:21px;flex:none;box-shadow:0 4px 14px rgba(124,58,237,.45)}
+  #cmic.on{background:linear-gradient(135deg,#f87171,#ef4444);animation:pulse 1.3s infinite}
+  #ct{flex:1;min-width:140px;color:#b8c2e3;line-height:1.35;overflow:hidden}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
+
+  /* talk mode */
+  #talk{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 2px}
+  .stage{position:relative;width:170px;height:170px;display:flex;align-items:center;justify-content:center}
+  #orb{position:relative;z-index:2;width:118px;height:118px;border-radius:50%;border:0;color:#fff;font-size:34px;
+       background:radial-gradient(circle at 32% 28%,#c4b5fd,#8b5cf6 45%,#5b21b6);box-shadow:0 10px 40px rgba(139,92,246,.5);transition:transform .2s}
+  #orb:hover{transform:scale(1.04)}
+  .ring{position:absolute;inset:18px;border-radius:50%;border:2px solid rgba(139,92,246,.4);opacity:0}
+  .idle #orb{animation:breathe 4s ease-in-out infinite}
+  .listening #orb{background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 50%,#b91c1c);box-shadow:0 10px 30px rgba(239,68,68,.4)}
+  .listening .ring{border-color:rgba(239,68,68,.4);animation:ripple 1.8s infinite}
+  .listening .ring:nth-child(2){animation-delay:.6s}.listening .ring:nth-child(3){animation-delay:1.2s}
+  .thinking #orb{background:radial-gradient(circle at 32% 28%,#c4b5fd,#8b5cf6 50%,#6d28d9);animation:breathe 1.2s ease-in-out infinite}
+  .speaking #orb{background:radial-gradient(circle at 32% 28%,#99f6e4,#14b8a6 50%,#0f766e);box-shadow:0 10px 30px rgba(20,184,166,.4);animation:talk .9s ease-in-out infinite}
+  .speaking .ring{border-color:rgba(20,184,166,.4);animation:ripple 2.2s infinite}
+  .speaking .ring:nth-child(2){animation-delay:.7s}.speaking .ring:nth-child(3){animation-delay:1.4s}
+  @keyframes breathe{50%{transform:scale(1.06)}}
+  @keyframes talk{0%,100%{transform:scale(1)}30%{transform:scale(1.08)}60%{transform:scale(.97)}}
+  @keyframes ripple{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+  #tt{font-weight:700;font-size:16px;color:var(--ink);text-align:center;min-height:22px}
+  #ts{color:var(--mut);text-align:center;max-width:30rem;min-height:20px;line-height:1.4;font-size:13.5px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  select{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;max-width:200px;background:#161e42;color:#c4b5fd}
+</style></head><body>
+
+<div id="compact" class="hide">
+  <button id="cmic" title="Talk to Mentora">&#127908;</button>
+  <div id="ct">Tap the mic and talk</div>
+  <button id="cdone" class="pill red hide">&#9632; Done</button>
+  <button id="ccancel" class="pill ghost hide">Cancel</button>
+  <button id="cstop" class="pill hide">Stop voice</button>
+  <select id="cvoice" class="hide" title="Voice"></select>
+</div>
+
+<div id="talk" class="hide idle">
+  <div class="stage"><div class="ring"></div><div class="ring"></div><div class="ring"></div><button id="orb" title="Tap to talk">&#127908;</button></div>
+  <div id="tt">Tap to start talking</div>
+  <div id="ts">Ask anything about your files, or tell me what to do with them. I'll answer out loud while the words appear below.</div>
+  <div class="btns">
+    <button id="tdone" class="pill red hide">&#9632; I'm done speaking</button>
+    <button id="tstop" class="pill hide">Stop voice</button>
+    <button id="tpause" class="pill ghost hide">Pause</button>
+    <select id="tvoice" class="hide" title="Voice"></select>
+  </div>
+</div>
+<div id="board" class="hide"><span class="lab">Mentora is explaining</span><div id="bt"></div></div>
+<div id="heard" class="hide"></div>
+<div id="note"></div>
+
+<script>
+const S = window.speechSynthesis, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let args = {mode:"compact", lang:"en-NG", voice:"female", rate:1, speak:"", speak_id:null, continuous:false, listen:true, speak_on:true, final:false, name:""};
+let rec = null, listening = false, counter = 0, lastSpoken = null, voices = [], active = false /* the person has started a session */, state = "idle", retries = 0, thinkTimer = null, discard = false;
+const $ = id => document.getElementById(id);
+const send = (type, extra) => window.parent.postMessage(Object.assign({isStreamlitMessage:true, type, apiVersion:1}, extra), "*");
+const FEMALE = /(female|woman|zira|samantha|aria|jenny|susan|hazel|karen|moira|tessa|victoria|fiona|serena|libby|sonia|natasha|emma|joanna|salli|ivy|kimberly|ava|allison|catherine|heera|neerja)/i;
+const MALE = /(\bmale\b|\bman\b|david|mark|guy|daniel|alex|fred|ryan|thomas|oliver|george|james|richard|brian|matthew|joey|justin|arthur|abeo|prabhat|ravi|eric)/i;
+const talk = () => args.mode === "talk";
+
+function score(v, want, other){ let s = 0; if (want.test(v.name)) s += 10; if (other.test(v.name)) s -= 10;
+  if (/en-(NG|GB|US|ZA|IN)/i.test(v.lang)) s += 2; if (/natural|online|neural/i.test(v.name)) s += 3; if (v.localService) s += 1; return s; }
+function loadVoices(){
+  voices = (S && S.getVoices ? S.getVoices() : []).filter(v => /^en/i.test(v.lang));
+  const want = args.voice === "male" ? MALE : FEMALE, other = args.voice === "male" ? FEMALE : MALE;
+  const sorted = voices.slice().sort((a,b) => score(b,want,other) - score(a,want,other));
+  ["cvoice","tvoice"].forEach(id => { const sel = $(id); const prev = sel.dataset.g === args.voice ? sel.value : "";
+    sel.innerHTML = ""; sorted.forEach(v => { const o = document.createElement("option"); o.value = v.name; o.textContent = v.name; sel.appendChild(o); });
+    sel.dataset.g = args.voice; if (prev) sel.value = prev; sel.classList.toggle("hide", sorted.length < 2); });
+}
+const chosen = () => { const n = (talk() ? $("tvoice") : $("cvoice")).value; return voices.find(v => v.name === n) || null; };
+function pitchFor(v){ const want = args.voice === "male" ? MALE : FEMALE; if (v && want.test(v.name)) return 1; return args.voice === "male" ? 0.8 : 1.2; }
+function speakable(x){ return (x || "").replace(/\[(\d+)\]/g, "").replace(/[*_`#>]/g, "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").trim(); }
+
+/* ---------- what is shown ---------- */
+function show(){
+  const t = talk(); if (state !== "listening" && $("heard")) $("heard").classList.add("hide");
+  $("compact").classList.toggle("hide", t || (!args.listen && !args.speak_on));
+  $("talk").classList.toggle("hide", !t);
+  $("cmic").classList.toggle("hide", !args.listen);
+  const L = state === "listening", Sp = state === "speaking", T = state === "thinking";
+  // compact
+  $("cmic").classList.toggle("on", L);
+  $("cdone").classList.toggle("hide", !L); $("ccancel").classList.toggle("hide", !L); $("cstop").classList.toggle("hide", !Sp);
+  $("ct").textContent = L ? "Listening... talk as long as you like, then press Done" : Sp ? "Mentora is speaking..." : T ? "Mentora is thinking..." : args.final ? "This conversation has ended." : "Tap the mic and talk";
+  // talk
+  const box = $("talk"); box.className = (t ? "" : "hide ") + (args.final ? "idle" : state);
+  $("tdone").classList.toggle("hide", !L); $("tstop").classList.toggle("hide", !Sp); $("tpause").classList.toggle("hide", !(active && !L && !Sp && !args.final));
+  $("tt").textContent = args.final ? "Session ended" : L ? "I'm listening" : T ? "Working on it" : Sp ? "Mentora is speaking" : active ? "Paused" : "Tap to start talking";
+  $("ts").textContent = args.final ? "The voice session has ended. Tap the orb to start again." : L ? "Take as long as you need. Pauses are fine. Tap the red button only when you have finished." : T ? "One moment..." : Sp ? "You can tap the orb to interrupt and speak." : active ? "Tap the orb to carry on." : "Ask anything about your files, or tell me what to do with them. I'll answer out loud while the words appear below.";
+  height();
+}
+let lastH = 0;
+function height(){   // measure the visible block itself: scrollHeight of the page would grow every time the frame grows
+  const blk = talk() ? $("talk") : $("compact");
+  const h = Math.ceil(blk.classList.contains("hide") ? 0 : blk.getBoundingClientRect().height) + ($("board").classList.contains("hide") ? 0 : $("board").getBoundingClientRect().height + 12) + ($("heard").classList.contains("hide") ? 0 : $("heard").getBoundingClientRect().height + 12) + ($("note").textContent ? 24 : 0) + 8;
+  if (Math.abs(h - lastH) > 1) { lastH = h; send("streamlit:setFrameHeight", {height: h}); }
+}
+function setState(s){ state = s; show(); }
+
+/* ---------- speaking ---------- */
+let wordEls = [], timer = null;
+function buildBoard(said){
+  const bt = $("bt"); bt.innerHTML = ""; wordEls = [];
+  said.split(/(\s+)/).forEach(tok => { if (!tok) return; if (/^\s+$/.test(tok)) { bt.appendChild(document.createTextNode(" ")); return; }
+    const s = document.createElement("span"); s.className = "w"; s.textContent = tok; bt.appendChild(s); wordEls.push(s); });
+  $("board").classList.remove("hide");
+}
+function reveal(upTo){ for (let i = 0; i < wordEls.length && i <= upTo; i++) wordEls[i].classList.add("on");
+  const last = wordEls[Math.min(upTo, wordEls.length - 1)]; if (last) { const b = $("board"); b.scrollTop = Math.max(0, last.offsetTop - b.clientHeight + 40); } }
+function speak(text){
+  const said = speakable(text); if (!said) { setState("idle"); return; }
+  buildBoard(said);
+  if (!S) { reveal(1e9); $("note").textContent = "Voice replies are not supported in this browser. Try Chrome or Edge. The answer is written below."; setState("idle"); return; }
+  stopListening(true); S.cancel(); clearTimeout(thinkTimer); clearInterval(timer);
+  const parts = said.match(/[^.!?]+[.!?]*\s*/g) || [said];     // sentence by sentence: some browsers cut long text off
+  const v = chosen(); let base = 0, shown = 0, gotBoundary = false;
+  const wpm = 165 * (parseFloat(args.rate) || 1);                 // timer fallback when the voice gives no word events
+  timer = setInterval(() => { if (!gotBoundary && state === "speaking") { shown++; reveal(shown); } if (shown >= wordEls.length) clearInterval(timer); }, 60000 / wpm);
+  parts.forEach((p, i) => {
+    if (!p.trim()) return;
+    const startWord = base, count = p.trim().split(/\s+/).length; base += count;
+    const u = new SpeechSynthesisUtterance(p.trim());
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+    u.rate = parseFloat(args.rate) || 1; u.pitch = pitchFor(v);
+    if (i === 0) u.onstart = () => setState("speaking");
+    u.onstart = (i === 0) ? (() => { setState("speaking"); shown = Math.max(shown, startWord); }) : (() => { shown = Math.max(shown, startWord); reveal(shown); });
+    u.onboundary = e => { if (e.name && e.name !== "word") return; gotBoundary = true; const w = p.slice(0, e.charIndex).trim().split(/\s+/).filter(Boolean).length; shown = Math.max(shown, startWord + w); reveal(shown); };
+    if (i === parts.length - 1) u.onend = () => { clearInterval(timer); reveal(1e9); setState("idle"); afterSpeaking(); };
+    u.onerror = () => { clearInterval(timer); reveal(1e9); if (state === "speaking") setState("idle"); };
+    S.speak(u);
+  });
+  setState("speaking");
+}
+function afterSpeaking(){
+  if (args.final) { active = false; show(); return; }
+  if ((talk() || args.continuous) && active) setTimeout(() => { if (state === "idle" && active) startListening(); }, 350);
+}
+function stopSpeaking(){ clearInterval(timer); if (wordEls.length) reveal(1e9); if (S) S.cancel(); if (state === "speaking") setState("idle"); }
+
+/* ---------- listening ---------- */
+/* Keeps listening until the person presses Done: pauses, silence and the browser's own time limits never end it.
+   Everything said is gathered in `acc` and shown as it is written. */
+let acc = "", userStop = false, fatal = false;
+function heardText(cur){ return (acc + " " + (cur || "")).replace(/\s+/g, " ").trim(); }
+function showHeard(cur){
+  const t = heardText(cur); window.__heard = t ? "“" + t + "”" : "";
+  const el = $("heard"); if (el) { el.textContent = t; el.classList.toggle("hide", !t || state !== "listening"); el.scrollTop = el.scrollHeight; }
+  show();
+}
+function startListening(){
+  if (!SR) { $("note").textContent = "Voice input works in Chrome and Edge. In this browser you can still type."; return; }
+  if (listening || args.final || !args.listen) return;
+  stopSpeaking(); acc = ""; userStop = false; fatal = false; discard = false; $("note").textContent = ""; window.__heard = "";
+  spawn();
+}
+function spawn(){
+  rec = new SR(); rec.lang = args.lang; rec.interimResults = true; rec.continuous = true;
+  let finals = "", interim = "";
+  rec.onstart = () => { listening = true; if (state !== "listening") setState("listening"); };
+  rec.onresult = e => { finals = ""; interim = "";
+    for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finals += t + " "; else interim += t; }
+    rec._cur = (finals + interim).trim(); showHeard(rec._cur); };
+  rec.onerror = e => {
+    if (e.error === "no-speech" || e.error === "aborted" && !userStop) return;       // silence is fine: onend restarts the microphone
+    if (e.error === "aborted") return;
+    fatal = true; active = false;
+    $("note").textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "The microphone is blocked. Allow it in the address bar, then try again."
+      : e.error === "network" ? "Voice input needs an internet connection in this browser." : "Voice input stopped (" + e.error + ")."; };
+  rec.onend = () => {
+    listening = false; const cur = (rec._cur || "").trim();
+    if (userStop || fatal) {
+      const txt = heardText(cur); const gone = discard || fatal;
+      acc = ""; if (gone) { window.__heard = ""; if ($("heard")) $("heard").classList.add("hide"); setState("idle"); return; }
+      if (txt) { counter++; window.__heard = ""; setState("thinking");
+        send("streamlit:setComponentValue", {value:{text:txt, id:counter + ":" + Date.now()}, dataType:"json"});
+        clearTimeout(thinkTimer); thinkTimer = setTimeout(() => { if (state === "thinking") setState("idle"); }, 45000);
+      } else { active = false; setState("idle"); $("note").textContent = "I didn't hear anything. Tap the mic when you're ready."; }
+      return;
+    }
+    acc = heardText(cur);                                                            // the browser paused the microphone: carry on listening
+    setTimeout(() => { if (!userStop && !fatal && active && state === "listening") spawn(); }, 150);
+  };
+  try { rec.start(); } catch (err) { setState("idle"); $("note").textContent = "Could not start the microphone."; }
+}
+function stopListening(discardIt){ userStop = true; discard = !!discardIt; if (rec && (listening || state === "listening")) { try { discardIt ? rec.abort() : rec.stop(); } catch (e) {} } }
+
+/* ---------- buttons ---------- */
+function toggle(){ if (listening || state === "listening") { stopListening(false); } else { active = true; retries = 0; startListening(); } }
+$("cmic").onclick = toggle; $("orb").onclick = () => { if (state === "speaking") { stopSpeaking(); } toggle(); };
+$("cdone").onclick = $("tdone").onclick = () => stopListening(false);            // finish: what was said so far is sent
+$("ccancel").onclick = () => { active = false; stopListening(true); };
+$("cstop").onclick = $("tstop").onclick = () => { stopSpeaking(); active = args.continuous || talk() ? false : active; show(); };
+$("tpause").onclick = () => { active = false; stopListening(true); stopSpeaking(); if (state !== "listening") setState("idle"); };
+if (S) S.onvoiceschanged = loadVoices;
+
+window.addEventListener("message", ev => {
+  const d = ev.data; if (!d || d.type !== "streamlit:render") return;
+  document.body.classList.toggle('light', d.args && d.args.theme === 'light'); const prevVoice = args.voice; args = Object.assign(args, d.args || {});
+  if (args.voice !== prevVoice || !voices.length) loadVoices();
+  if (args.speak_on && args.speak && args.speak_id !== null && args.speak_id !== lastSpoken) { lastSpoken = args.speak_id; speak(args.speak); }
+  else if (state === "thinking" && args.speak_id !== lastSpoken && !args.speak_on) { setState("idle"); if (active && (talk() || args.continuous)) setTimeout(startListening, 400); }
+  if (args.final && state !== "speaking") { active = false; }
+  show();
+});
+send("streamlit:componentReady", {}); loadVoices(); show();
+window.__mentora = {speak, startListening, get state(){return state}};
+</script></body></html>

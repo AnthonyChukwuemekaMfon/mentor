@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body style="margin:0">
+<script>
+// An invisible Streamlit component that keeps ONE text value in this browser's localStorage.
+// It does no compression or parsing: Python (tutor/snapshot.py) packs and checks the value.
+// args: key (storage key), write (text to store, with write_id), clear_id (remove the value once per id).
+// It reports {blob, ack, clear_ack, ok} back to Python, only when something changed, so it never loops.
+const send = (type, extra) => window.parent.postMessage(Object.assign({isStreamlitMessage:true, type, apiVersion:1}, extra), "*");
+let lastWrite = null, lastClear = null, lastSent = null;
+
+function read(key){ try { return window.localStorage.getItem(key); } catch(e){ return null; } }
+
+window.addEventListener("message", ev => {
+  const d = ev.data; if (!d || d.type !== "streamlit:render") return;
+  const a = d.args || {}, key = a.key_name || "mentora.last";
+  let ok = true;
+  if (a.clear_id && a.clear_id !== lastClear) {
+    lastClear = a.clear_id;
+    try { window.localStorage.removeItem(key); } catch(e){ ok = false; }
+  }
+  if (typeof a.write === "string" && a.write_id && a.write_id !== lastWrite) {
+    lastWrite = a.write_id;
+    try { window.localStorage.setItem(key, a.write); } catch(e){ ok = false; }   // storage full or blocked: ignore, chat still works
+  }
+  const out = {blob: read(key), ack: lastWrite, clear_ack: lastClear, ok};
+  const s = JSON.stringify(out);
+  if (s !== lastSent) { lastSent = s; send("streamlit:setComponentValue", {value: out, dataType: "json"}); }
+});
+send("streamlit:componentReady", {});
+send("streamlit:setFrameHeight", {height: 0});
+</script></body></html>
